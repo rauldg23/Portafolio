@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoboControl App</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+--bg:#020617;
+--card:#0f172a;
+--accent:#22c55e;
+--accent2:#3b82f6;
+--text:#e2e8f0;
+}
+
+body{
+margin:0;
+font-family:'Inter', sans-serif;
+background:linear-gradient(135deg,#020617,#0f172a);
+color:var(--text);
+}
+
+/* HEADER */
+.header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:16px 24px;
+background:#020617;
+border-bottom:1px solid #1e293b;
+}
+
+.menu-btn{
+font-size:30px;
+width:50px;
+height:50px;
+display:flex;
+justify-content:center;
+align-items:center;
+background:#1e293b;
+border-radius:8px;
+cursor:pointer;
+transition:all .2s ease;
+}
+.menu-btn:hover{
+background:#334155;
+}
+
+/* DROPDOWN */
+.dropdown{
+position:absolute;
+top:70px;
+left:18px;
+background:#0f172a;
+border-radius:12px;
+display:none;
+flex-direction:column;
+width:180px;
+box-shadow:0 10px 25px rgba(0,0,0,0.35);
+}
+.dropdown div{
+padding:14px;
+cursor:pointer;
+border-bottom:1px solid rgba(148,163,184,.15);
+}
+.dropdown div:last-child{border-bottom:none;}
+.dropdown div:hover{
+background:#1e293b;
+}
+
+/* MAIN */
+.main{
+padding:24px;
+max-width:1100px;
+margin:0 auto;
+}
+
+/* GRID */
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+gap:14px;
+}
+.card{
+background:var(--card);
+padding:18px;
+border-radius:12px;
+}
+
+/* MODULE */
+.module{
+background:var(--card);
+margin-top:16px;
+padding:18px;
+border-radius:12px;
+}
+
+/* CONTROL */
+.control-grid{
+display:grid;
+grid-template-columns:repeat(3,100px);
+justify-content:center;
+gap:12px;
+}
+.control-btn{
+width:100px;
+height:100px;
+font-size:24px;
+font-weight:700;
+background:var(--accent2);
+border:none;
+border-radius:12px;
+box-shadow:0 4px 10px rgba(0,0,0,.2);
+color:#fff;
+}
+.control-btn:active{
+background:var(--accent);
+transform:scale(.96);
+}
+
+.control-panel-buttons{
+display:flex;
+justify-content:center;
+gap:12px;
+margin-top:12px;
+}
+.control-panel-buttons button{
+min-width:120px;
+padding:10px 16px;
+font-size:16px;
+background:#334155;
+border:none;
+border-radius:10px;
+color:#e2e8f0;
+cursor:pointer;
+}
+.control-panel-buttons button:hover{background:#475569;}
+
+/* SENSOR */
+.sensor-grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+gap:12px;
+}
+.sensor{
+background:#020617;
+padding:12px;
+border-radius:12px;
+text-align:center;
+}
+
+/* CANVAS */
+canvas{
+background:#020617;
+border-radius:10px;
+width:100%;
+}
+
+/* SECTIONS */
+.section{display:none;}
+.section.active{display:block;}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+<h2>🤖 RoboControl</h2>
+<div class="menu-btn" onclick="toggleMenu()">☰</div>
+</div>
+
+<!-- DROPDOWN -->
+<div class="dropdown" id="menu">
+<div onclick="show('dashboard')">Dashboard</div>
+<div onclick="show('control')">Control</div>
+<div onclick="show('data')">Datos</div>
+</div>
+
+<div class="main">
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="section active">
+
+<h3>Estado General</h3>
+
+<div class="grid">
+<div class="card"><h2 id="battery">80%</h2><p>Batería</p></div>
+<div class="card"><h2 id="temp">30°C</h2><p>Temp</p></div>
+<div class="card"><h2 id="mode">Manual</h2><p>Modo</p></div>
+<div class="card"><h2 id="status">Activo</h2><p>Estado</p></div>
+</div>
+
+<div class="module">
+<h3>Temperatura</h3>
+<canvas id="chart1"></canvas>
+</div>
+
+<div class="module">
+<h3>Batería</h3>
+<canvas id="chart2"></canvas>
+</div>
+
+</div>
+
+<!-- CONTROL -->
+<div id="control" class="section">
+
+<h3>Control del Robot</h3>
+
+<div class="module">
+<h4>Simulación</h4>
+<canvas id="robotCanvas" height="250"></canvas>
+</div>
+
+<div class="module">
+<h4>Panel de Control</h4>
+
+<div class="control-grid">
+<div></div>
+<button class="control-btn" onclick="move(0,-10)">↑</button>
+<div></div>
+
+<button class="control-btn" onclick="move(-10,0)">←</button>
+<button class="control-btn" onclick="stop()">■</button>
+<button class="control-btn" onclick="move(10,0)">→</button>
+
+<div></div>
+<button class="control-btn" onclick="move(0,10)">↓</button>
+<div></div>
+</div>
+
+<p id="action">Acción: Detenido</p>
+
+<div class="control-panel-buttons">
+<button onclick="autoMode()">Auto</button>
+<button onclick="manualMode()">Manual</button>
+</div>
+
+</div>
+
+</div>
+
+<!-- DATOS -->
+<div id="data" class="section">
+
+<h3>Sensores</h3>
+
+<div class="sensor-grid">
+<div class="sensor"><h3 id="s1">30 cm</h3><p>Distancia</p></div>
+<div class="sensor"><h3 id="s2">32°C</h3><p>Temp</p></div>
+<div class="sensor"><h3 id="s3">Alta</h3><p>Luz</p></div>
+</div>
+
+</div>
+
+</div>
+
+<script>
+// MENU
+function toggleMenu(){
+let m=document.getElementById("menu");
+m.style.display = m.style.display=="flex" ? "none" : "flex";
+}
+
+// NAV
+function show(id){
+document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.getElementById("menu").style.display="none";
+}
+
+// ROBOT
+let canvas=document.getElementById("robotCanvas");
+let ctx=canvas.getContext("2d");
+
+let robot={x:100,y:100,size:20};
+let mode="manual";
+
+function draw(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle="#22c55e";
+ctx.fillRect(robot.x,robot.y,robot.size,robot.size);
+}
+
+function move(dx,dy){
+robot.x+=dx;
+robot.y+=dy;
+document.getElementById("action").innerText="Moviendo...";
+draw();
+}
+
+function stop(){
+document.getElementById("action").innerText="Detenido";
+}
+
+// TECLADO
+document.addEventListener("keydown",(e)=>{
+if(mode!="manual")return;
+if(e.key=="w")move(0,-10);
+if(e.key=="s")move(0,10);
+if(e.key=="a")move(-10,0);
+if(e.key=="d")move(10,0);
+});
+
+// MODOS
+function autoMode(){
+mode="auto";
+document.getElementById("mode").innerText="Auto";
+}
+function manualMode(){
+mode="manual";
+document.getElementById("mode").innerText="Manual";
+}
+
+// AUTO
+setInterval(()=>{
+if(mode=="auto"){
+let d=Math.floor(Math.random()*4);
+if(d==0)move(10,0);
+if(d==1)move(-10,0);
+if(d==2)move(0,10);
+if(d==3)move(0,-10);
+}
+},500);
+
+// CHARTS
+let chart1=new Chart(document.getElementById("chart1"),{
+type:"line",
+data:{labels:[],datasets:[{label:"Temp",data:[],borderColor:"#22c55e"}]},
+options:{responsive:true}
+});
+
+let chart2=new Chart(document.getElementById("chart2"),{
+type:"line",
+data:{labels:[],datasets:[{label:"Batería",data:[],borderColor:"#3b82f6"}]},
+options:{responsive:true}
+});
+
+// DATOS
+setInterval(()=>{
+let temp=(30+Math.random()*5).toFixed(1);
+let bat=Math.floor(Math.random()*100);
+
+document.getElementById("temp").innerText=temp+"°C";
+document.getElementById("battery").innerText=bat+"%";
+
+document.getElementById("s1").innerText=Math.floor(Math.random()*100)+" cm";
+document.getElementById("s2").innerText=temp+"°C";
+document.getElementById("s3").innerText=Math.random()>0.5?"Alta":"Baja";
+
+chart1.data.labels.push("");
+chart1.data.datasets[0].data.push(temp);
+
+chart2.data.labels.push("");
+chart2.data.datasets[0].data.push(bat);
+
+if(chart1.data.labels.length>20){
+chart1.data.labels.shift();
+chart1.data.datasets[0].data.shift();
+chart2.data.labels.shift();
+chart2.data.datasets[0].data.shift();
+}
+
+chart1.update();
+chart2.update();
+},2000);
+
+// INIT
+draw();
+</script>
+
+</body>
+</html>

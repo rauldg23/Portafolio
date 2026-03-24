@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portafolio Profesional</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+:root{
+--bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+--card:#ffffff;
+--primary:#2563eb;
+--secondary:#10b981;
+--text:#0f172a;
+--border:#e2e8f0;
+--accent:#06b6d4;
+}
+
+body{
+margin:0;
+font-family:'Inter',sans-serif;
+background: var(--bg);
+color:var(--text);
+min-height: 100vh;
+}
+
+* {
+box-sizing: border-box;
+}
+
+/* HEADER HERO */
+.header{
+padding:80px 20px;
+text-align:center;
+background: linear-gradient(135deg, rgba(0,0,0,0.3), rgba(0,0,0,0.1));
+border-bottom:1px solid rgba(255,255,255,0.2);
+backdrop-filter: blur(10px);
+color: white;
+position: relative;
+overflow: hidden;
+}
+
+.header::before {
+content: '';
+position: absolute;
+top: 0;
+left: 0;
+right: 0;
+bottom: 0;
+background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="2" fill="rgba(255,255,255,0.1)"/></svg>') repeat;
+opacity: 0.3;
+z-index: -1;
+}
+
+.header h1{
+margin:0;
+font-size:48px;
+font-weight:700;
+text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+
+.header p{
+color: rgba(255,255,255,0.8);
+margin-top:10px;
+font-size:18px;
+}
+
+/* NAV */
+.nav {
+background: rgba(0,0,0,0.3);
+backdrop-filter: blur(10px);
+padding: 10px 20px;
+position: sticky;
+top: 0;
+z-index: 10;
+}
+
+.nav ul {
+list-style: none;
+margin: 0;
+padding: 0;
+display: flex;
+justify-content: center;
+gap: 20px;
+}
+
+.nav a {
+color: white;
+text-decoration: none;
+font-weight: 500;
+transition: color 0.3s;
+}
+
+.nav a:hover {
+color: var(--accent);
+}
+
+/* INFO SECTIONS */
+.info-section {
+padding: 30px 20px;
+background: rgba(0,0,0,0.3);
+color: white;
+text-align: center;
+margin: 20px auto;
+max-width: 800px;
+border-radius: 15px;
+backdrop-filter: blur(10px);
+box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+.info-section p {
+font-size: 18px;
+line-height: 1.6;
+margin: 10px 0;
+}
+
+/* CONTENEDOR */
+.container{
+max-width:1200px;
+margin:auto;
+padding:50px 20px;
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+gap: 30px;
+}
+
+/* POST (CARDS) */
+.post{
+background:var(--card);
+border:1px solid var(--border);
+border-radius:20px;
+padding:30px;
+margin-bottom:0;
+transition: all 0.3s ease;
+box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+position: relative;
+overflow: hidden;
+animation: fadeInUp 0.6s ease-out forwards;
+opacity: 0;
+transform: translateY(30px);
+}
+
+.post:nth-child(1) { animation-delay: 0.1s; }
+.post:nth-child(2) { animation-delay: 0.2s; }
+
+@keyframes fadeInUp {
+to {
+opacity: 1;
+transform: translateY(0);
+}
+}
+
+.post::before {
+content: '';
+position: absolute;
+top: 0;
+left: 0;
+right: 0;
+height: 4px;
+background: linear-gradient(90deg, var(--primary), var(--accent));
+}
+
+.post:hover{
+box-shadow:0 20px 40px rgba(0,0,0,0.15);
+transform:translateY(-8px) scale(1.02);
+}
+
+.post h2{
+margin-top:0;
+color: var(--primary);
+font-size: 24px;
+}
+
+.post .icon {
+font-size: 40px;
+color: var(--accent);
+margin-bottom: 15px;
+}
+
+.meta{
+font-size:14px;
+color:var(--secondary);
+margin-bottom:15px;
+background: rgba(16,185,129,0.1);
+padding: 5px 10px;
+border-radius: 20px;
+display: inline-block;
+}
+
+.post p {
+line-height: 1.6;
+}
+
+/* BOTÓN */
+button{
+margin-top:20px;
+padding:12px 24px;
+border:none;
+border-radius:25px;
+cursor:pointer;
+background: linear-gradient(45deg, var(--primary), #1d4ed8);
+color:#fff;
+font-weight:600;
+font-size:16px;
+transition: all 0.3s ease;
+box-shadow: 0 4px 15px rgba(37,99,235,0.3);
+}
+
+button:hover{
+background: linear-gradient(45deg, #1d4ed8, var(--primary));
+transform: translateY(-2px);
+box-shadow: 0 6px 20px rgba(37,99,235,0.4);
+}
+
+button i {
+margin-right: 8px;
+}
+
+/* MODAL */
+.modal{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(15,23,42,0.9);
+display:none;
+justify-content:center;
+align-items:center;
+z-index:1000;
+backdrop-filter: blur(5px);
+}
+
+.modal-content{
+width:95%;
+height:95%;
+background:#fff;
+border-radius:15px;
+overflow:hidden;
+box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+
+iframe{
+width:100%;
+height:100%;
+border:none;
+}
+
+/* CERRAR */
+.close{
+position:absolute;
+top:20px;
+right:30px;
+font-size:30px;
+cursor:pointer;
+color:#333;
+background: rgba(255,255,255,0.8);
+border-radius: 50%;
+width: 40px;
+height: 40px;
+display: flex;
+align-items: center;
+justify-content: center;
+transition: all 0.3s;
+}
+
+.close:hover {
+background: #fff;
+transform: scale(1.1);
+}
+
+/* FOOTER */
+.footer {
+text-align: center;
+padding: 40px 20px;
+background: rgba(0,0,0,0.3);
+color: white;
+backdrop-filter: blur(10px);
+}
+
+.footer p {
+margin: 0;
+font-size: 14px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+.header h1 {
+font-size: 36px;
+}
+.container {
+grid-template-columns: 1fr;
+padding: 30px 20px;
+}
+.post {
+padding: 20px;
+}
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+<h1><i class="fas fa-code"></i> Mi Portafolio Creativo</h1>
+<p>Desarrollo Web, Simulación y Sistemas de Información | Innovación y Tecnología</p>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+<ul>
+<li><a href="#inicio">Inicio</a></li>
+<li><a href="#contacto">Contacto</a></li>
+</ul>
+</nav>
+
+<div id="inicio" class="info-section" style="display: none;">
+<p>Bienvenidos aquí encontrarás los mejores proyectos de ingeniería</p>
+</div>
+
+<div id="contacto" class="info-section" style="display: none;">
+<p>Nombres: Juan Araujo, Raúl Díaz, Samuel Vidal</p>
+<p>Teléfono: 04241369368</p>
+<p>Dirección: Universidad Alejandro de Humboldt Los Dos Caminos</p>
+</div>
+
+<!-- CONTENIDO -->
+<div class="container" id="proyectos">
+
+<!-- PROYECTO 1 -->
+<div class="post">
+<div class="icon"><i class="fas fa-robot"></i></div>
+<div class="meta">Proyecto de Simulación</div>
+<h2>🤖 Simulador de Robot en Tiempo Real</h2>
+
+<p>
+Este proyecto consiste en una aplicación interactiva que permite simular el comportamiento de un robot,
+incluyendo control manual, automático, visualización en canvas y monitoreo de datos en tiempo real.
+</p>
+
+<ul>
+<li><i class="fas fa-palette"></i> Simulación gráfica con Canvas</li>
+<li><i class="fas fa-keyboard"></i> Control por teclado y botones</li>
+<li><i class="fas fa-brain"></i> Modo automático inteligente</li>
+<li><i class="fas fa-chart-line"></i> Gráficas dinámicas</li>
+</ul>
+
+<button onclick="openProject('simulador_robot.html')">
+<i class="fas fa-eye"></i> Ver Proyecto
+</button>
+</div>
+
+<!-- PROYECTO 2 -->
+<div class="post">
+<div class="icon"><i class="fas fa-chart-bar"></i></div>
+<div class="meta">Sistema de Información</div>
+<h2>📊 Sistema de Gestión Administrativa</h2>
+
+<p>
+Sistema desarrollado para la gestión de información organizacional, permitiendo visualizar datos,
+administrar registros y mejorar la toma de decisiones mediante un dashboard interactivo.
+</p>
+
+<ul>
+<li><i class="fas fa-tachometer-alt"></i> Panel de control dinámico</li>
+<li><i class="fas fa-database"></i> Gestión de datos</li>
+<li><i class="fas fa-mobile-alt"></i> Interfaz moderna</li>
+<li><i class="fas fa-eye"></i> Visualización de información</li>
+</ul>
+
+<button onclick="openProject('Sistema_gestion.html')">
+<i class="fas fa-eye"></i> Ver Proyecto
+</button>
+</div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+<p>&copy; 2023 Mi Portafolio. Desarrollado con <i class="fas fa-heart" style="color: var(--accent);"></i></p>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+<div class="close" onclick="closeProject()">✖</div>
+
+<div class="modal-content">
+<iframe id="frame"></iframe>
+</div>
+</div>
+
+<script>
+function openProject(file){
+document.getElementById("modal").style.display="flex";
+document.getElementById("frame").src=file;
+}
+
+function closeProject(){
+document.getElementById("modal").style.display="none";
+document.getElementById("frame").src="";
+}
+
+// Nav functionality
+document.querySelectorAll('.nav a').forEach(link => {
+link.addEventListener('click', function(e) {
+e.preventDefault();
+const targetId = this.getAttribute('href').substring(1);
+document.querySelectorAll('.info-section').forEach(sec => sec.style.display = 'none');
+document.getElementById(targetId).style.display = 'block';
+document.getElementById(targetId).scrollIntoView({behavior: 'smooth'});
+});
+});
+</script>
+
+</body>
+</html>

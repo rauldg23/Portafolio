@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="SistLog Caracas - Sistema de Gestión Logística para el Área Metropolitana de Caracas">
+    <meta name="theme-color" content="#0f172a">
+    <title>SistLog Caracas | Gestión Logística Metropolitana</title>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        /* ========== DESIGN SYSTEM TOKENS ========== */
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            
+            --status-proceso: #3b82f6;
+            --status-entregado: #10b981;
+            --status-incidencia: #ef4444;
+            --status-pendiente: #f59e0b;
+            --status-transito: #8b5cf6;
+            
+            --space-xs: 0.25rem;
+            --space-sm: 0.5rem;
+            --space-md: 1rem;
+            --space-lg: 1.5rem;
+            --space-xl: 2rem;
+            
+            --radius-sm: 0.5rem;
+            --radius-md: 0.75rem;
+            --radius-lg: 1rem;
+            --radius-xl: 1.5rem;
+            
+            --transition-fast: 150ms ease;
+            --transition-normal: 250ms ease;
+        }
+        
+        body.dark {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border-light: #334155;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background var(--transition-normal), color var(--transition-normal);
+            overflow-x: hidden;
+        }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-tertiary); }
+        ::-webkit-scrollbar-thumb { background: var(--status-proceso); border-radius: 10px; }
+        
+        .app { display: flex; min-height: 100vh; }
+        
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-light);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+            transition: transform var(--transition-normal);
+        }
+        
+        .sidebar-header { padding: var(--space-xl); border-bottom: 1px solid var(--border-light); }
+        .logo { display: flex; align-items: center; gap: 12px; }
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--status-proceso), var(--status-transito));
+            border-radius: var(--radius-md);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .logo-icon i { font-size: 20px; color: white; }
+        .logo-text h1 { font-size: 1.3rem; font-weight: 700; }
+        .logo-text p { font-size: 0.7rem; color: var(--text-muted); }
+        
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            margin: 4px 12px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            color: var(--text-secondary);
+        }
+        .nav-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .nav-item.active { background: var(--status-proceso); color: white; }
+        
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: var(--space-xl);
+        }
+        
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-xl);
+            flex-wrap: wrap;
+            gap: var(--space-md);
+        }
+        
+        .theme-toggle {
+            background: var(--bg-tertiary);
+            border: none;
+            padding: 10px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            color: var(--text-primary);
+        }
+        
+        /* Bento Grid */
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: var(--space-lg);
+            margin-bottom: var(--space-xl);
+        }
+        
+        .bento-card {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-xl);
+            padding: var(--space-lg);
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border-light);
+            transition: all var(--transition-fast);
+            cursor: pointer;
+        }
+        .bento-card:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); }
+        
+        .modules-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--space-xl);
+            margin-bottom: var(--space-xl);
+        }
+        
+        .module {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-xl);
+            border: 1px solid var(--border-light);
+            overflow: hidden;
+        }
+        
+        .module-header {
+            padding: var(--space-lg);
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: var(--space-md);
+        }
+        
+        .module-body { padding: var(--space-lg); }
+        
+        .search-global {
+            position: relative;
+            max-width: 300px;
+            width: 100%;
+        }
+        .search-global input {
+            width: 100%;
+            padding: 10px 16px 10px 40px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            color: var(--text-primary);
+        }
+        .search-global i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+        
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border-light); }
+        th { color: var(--text-muted); font-weight: 500; font-size: 0.8rem; text-transform: uppercase; }
+        tr:hover { background: var(--bg-tertiary); }
+        
+        .badge {
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .badge-proceso { background: rgba(59,130,246,0.2); color: var(--status-proceso); }
+        .badge-entregado { background: rgba(16,185,129,0.2); color: var(--status-entregado); }
+        .badge-incidencia { background: rgba(239,68,68,0.2); color: var(--status-incidencia); }
+        .badge-pendiente { background: rgba(245,158,11,0.2); color: var(--status-pendiente); }
+        .badge-transito { background: rgba(139,92,246,0.2); color: var(--status-transito); }
+        
+        .btn-primary {
+            background: var(--status-proceso);
+            border: none;
+            padding: 8px 20px;
+            border-radius: var(--radius-lg);
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+        }
+        .btn-primary:hover { opacity: 0.9; transform: scale(0.98); }
+        
+        .rutas-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: var(--space-md);
+        }
+        
+        .ruta-card {
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-md);
+            padding: var(--space-md);
+            border-left: 3px solid var(--status-proceso);
+        }
+        
+        .progress-bar {
+            background: var(--bg-primary);
+            border-radius: 20px;
+            height: 6px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: linear-gradient(90deg, var(--status-proceso), var(--status-transito));
+            height: 100%;
+            transition: width var(--transition-normal);
+        }
+        
+        .skeleton {
+            background: linear-gradient(90deg, var(--bg-tertiary) 25%, var(--border-light) 50%, var(--bg-tertiary) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: var(--radius-sm);
+        }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        
+        #map, #fullMap { height: 300px; border-radius: var(--radius-md); z-index: 1; }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-xl);
+            padding: var(--space-xl);
+            width: 90%;
+            max-width: 500px;
+        }
+        .modal-content input, .modal-content select {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--status-entregado);
+            color: white;
+            padding: 12px 20px;
+            border-radius: var(--radius-lg);
+            z-index: 2000;
+            animation: slideIn 0.3s;
+        }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        
+        .menu-toggle { display: none; position: fixed; top: 16px; left: 16px; z-index: 101; background: var(--bg-secondary); border: 1px solid var(--border-light); padding: 10px; border-radius: var(--radius-md); cursor: pointer; }
+        
+        @media (max-width: 1024px) {
+            .bento-grid { grid-template-columns: repeat(2, 1fr); }
+            .modules-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .menu-toggle { display: block; }
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; padding-top: 70px; }
+            .bento-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    
+    <div class="app">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon"><i class="fas fa-truck-fast"></i></div>
+                    <div class="logo-text"><h1>SistLog</h1><p>Caracas</p></div>
+                </div>
+            </div>
+            <div class="nav-item active" data-section="dashboard"><i class="fas fa-chart-line"></i> Dashboard</div>
+            <div class="nav-item" data-section="inventario"><i class="fas fa-boxes"></i> Inventario</div>
+            <div class="nav-item" data-section="rutas"><i class="fas fa-truck-moving"></i> Rutas</div>
+            <div class="nav-item" data-section="envios"><i class="fas fa-shipping-fast"></i> Envíos</div>
+            <div class="nav-item" data-section="mapa"><i class="fas fa-map"></i> Mapa</div>
+        </aside>
+        
+        <main class="main-content">
+            <div class="top-bar">
+                <div class="search-global"><i class="fas fa-search"></i><input type="text" id="globalSearch" placeholder="Buscar pedidos, vehículos, clientes..."></div>
+                <div><button class="theme-toggle" onclick="toggleTheme()"><i class="fas fa-moon"></i></button></div>
+            </div>
+            
+            <div class="bento-grid">
+                <div class="bento-card"><div><i class="fas fa-boxes" style="color:var(--status-proceso)"></i></div><h2 id="total-productos">0</h2><p>Productos en Stock</p></div>
+                <div class="bento-card"><div><i class="fas fa-route" style="color:var(--status-transito)"></i></div><h2 id="total-rutas">0</h2><p>Rutas Activas</p></div>
+                <div class="bento-card"><div><i class="fas fa-check-circle" style="color:var(--status-entregado)"></i></div><h2 id="total-entregas">0</h2><p>Envíos Completados</p></div>
+                <div class="bento-card"><div><i class="fas fa-clock" style="color:var(--status-pendiente)"></i></div><h2 id="eficiencia-global">0%</h2><p>Eficiencia Global</p></div>
+            </div>
+            
+            <div class="modules-grid">
+                <div class="module"><div class="module-header"><h3><i class="fas fa-chart-line"></i> Flujo Logístico</h3><span class="badge badge-proceso">Tiempo Real</span></div><div class="module-body"><canvas id="flowChart" height="200"></canvas></div></div>
+                <div class="module"><div class="module-header"><h3><i class="fas fa-bell"></i> Alertas Críticas</h3></div><div class="module-body" id="alertasContainer"><div class="skeleton" style="height:60px; margin:8px 0"></div><div class="skeleton" style="height:60px; margin:8px 0"></div></div></div>
+            </div>
+            
+            <div id="section-dashboard" class="section active">
+                <div class="module"><div class="module-header"><h3><i class="fas fa-map-marked-alt"></i> Seguimiento en Tiempo Real - Caracas</h3></div><div class="module-body"><div id="map" style="height:300px"></div></div></div>
+            </div>
+            
+            <div id="section-inventario" class="section" style="display:none"><div class="module"><div class="module-header"><h3>Inventario</h3><button class="btn-primary" onclick="abrirModalInventario()">+ Agregar</button></div><div class="module-body"><div class="table-wrapper"><table id="inventoryTable"><thead><tr><th>ID</th><th>Producto</th><th>Cantidad</th><th>Ubicación</th><th>Precio</th><th>Acciones</th></tr></thead><tbody id="inventoryBody"></tbody></table></div></div></div></div>
+            
+            <div id="section-rutas" class="section" style="display:none"><div class="module"><div class="module-header"><h3>Rutas - Área Metropolitana</h3><button class="btn-primary" onclick="abrirModalRuta()">+ Agregar</button></div><div class="module-body"><div id="rutasContainer" class="rutas-grid"></div></div></div></div>
+            
+            <div id="section-envios" class="section" style="display:none"><div class="module"><div class="module-header"><h3>Envíos</h3><button class="btn-primary" onclick="abrirModalEnvio()">+ Registrar</button></div><div class="module-body"><div class="table-wrapper"><table><thead><tr><th>ID</th><th>Producto</th><th>Cliente</th><th>Destino</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="enviosBody"></tbody></table></div></div></div></div>
+            
+            <div id="section-mapa" class="section" style="display:none"><div class="module"><div class="module-header"><h3>Mapa de Flota - Caracas</h3></div><div class="module-body"><div id="fullMap" style="height:500px"></div></div></div></div>
+        </main>
+    </div>
+    
+    <!-- Modales -->
+    <div id="modalInventario" class="modal"><div class="modal-content"><h3 id="modalInvTitle">Agregar Producto</h3><input type="text" id="invId" readonly><input type="text" id="invNombre" placeholder="Nombre"><input type="number" id="invCantidad" placeholder="Cantidad"><input type="text" id="invUbicacion" placeholder="Ubicación en almacén"><input type="text" id="invPrecio" placeholder="Precio"><div style="display:flex; gap:12px; margin-top:20px"><button class="btn-primary" onclick="guardarInventario()">Guardar</button><button class="btn-primary" style="background:gray" onclick="cerrarModal('modalInventario')">Cancelar</button></div></div></div>
+    <div id="modalRuta" class="modal"><div class="modal-content"><h3>Agregar Ruta - Caracas</h3><input type="text" id="rutaId" readonly><input type="text" id="rutaNombre" placeholder="Nombre (ej: Ruta La Yaguara)"><input type="text" id="rutaOrigen" placeholder="Origen (ej: Almacén Central)"><input type="text" id="rutaDestino" placeholder="Destino (ej: Zona Industrial)"><input type="number" id="rutaProgreso" placeholder="Progreso %"><div style="display:flex; gap:12px; margin-top:20px"><button class="btn-primary" onclick="guardarRuta()">Guardar</button><button class="btn-primary" style="background:gray" onclick="cerrarModal('modalRuta')">Cancelar</button></div></div></div>
+    <div id="modalEnvio" class="modal"><div class="modal-content"><h3>Registrar Envío - Caracas</h3><input type="text" id="envioId" readonly><select id="envioProducto"></select><input type="text" id="envioCliente" placeholder="Cliente"><input type="text" id="envioDestino" placeholder="Destino (Ej: Chacao, Petare, Catia)"><select id="envioEstado"><option>Pendiente</option><option>En tránsito</option><option>Entregado</option></select><div style="display:flex; gap:12px; margin-top:20px"><button class="btn-primary" onclick="guardarEnvio()">Guardar</button><button class="btn-primary" style="background:gray" onclick="cerrarModal('modalEnvio')">Cancelar</button></div></div></div>
+    
+    <script>
+        // ========== DATOS CON UBICACIONES DE CARACAS ==========
+        let inventario = JSON.parse(localStorage.getItem('sistlog_inv')) || [
+            { id:"P001", nombre:"Laptop UltraBook", cantidad:50, ubicacion:"Depósito La Yaguara", precio:"$850" },
+            { id:"P002", nombre:"Monitor 24\"", cantidad:120, ubicacion:"Depósito El Bosque", precio:"$250" },
+            { id:"P003", nombre:"Teclado Mecánico", cantidad:200, ubicacion:"Depósito Antímano", precio:"$85" },
+            { id:"P004", nombre:"Mouse Inalámbrico", cantidad:350, ubicacion:"Depósito Catia", precio:"$35" }
+        ];
+        
+        let rutas = JSON.parse(localStorage.getItem('sistlog_rutas')) || [
+            { id:"R001", nombre:"Ruta Este", origen:"Almacén Central (San José)", destino:"Petare / La California", progreso:45 },
+            { id:"R002", nombre:"Ruta Oeste", origen:"Almacén Central", destino:"Catia / El Junquito", progreso:72 },
+            { id:"R003", nombre:"Ruta Industrial", origen:"Almacén Central", destino:"La Yaguara / Antímano", progreso:28 },
+            { id:"R004", nombre:"Ruta Comercial", origen:"Almacén Central", destino:"Chacao / El Rosal", progreso:89 }
+        ];
+        
+        let envios = JSON.parse(localStorage.getItem('sistlog_env')) || [
+            { id:"ENV001", producto:"Laptop UltraBook", cliente:"Grupo Digitel", destino:"Chacao", estado:"En tránsito" },
+            { id:"ENV002", producto:"Monitor 24\"", cliente:"Farmatodo", destino:"La Candelaria", estado:"Pendiente" },
+            { id:"ENV003", producto:"Teclado Mecánico", cliente:"Mercantil Banco", destino:"El Rosal", estado:"Entregado" },
+            { id:"ENV004", producto:"Mouse Inalámbrico", cliente:"Central Madeirense", destino:"Catia", estado:"En tránsito" }
+        ];
+        
+        let chart = null;
+        let map = null;
+        let currentSection = 'dashboard';
+        let editIndex = null;
+        
+        // Coordenadas de Caracas
+        const CARACAS_CENTER = [10.4910, -66.9023]; // Almacén Central (San José)
+        const ZONAS_CARACAS = {
+            "Almacén Central": [10.4910, -66.9023],
+            "Chacao": [10.4961, -66.8488],
+            "El Rosal": [10.4927, -66.8665],
+            "La Candelaria": [10.5041, -66.9110],
+            "Petare": [10.4768, -66.8080],
+            "Catia": [10.5140, -66.9498],
+            "La Yaguara": [10.4737, -66.9457],
+            "Antímano": [10.4777, -66.9791],
+            "El Junquito": [10.4667, -66.9167]
+        };
+        
+        function saveAll() {
+            localStorage.setItem('sistlog_inv', JSON.stringify(inventario));
+            localStorage.setItem('sistlog_rutas', JSON.stringify(rutas));
+            localStorage.setItem('sistlog_env', JSON.stringify(envios));
+        }
+        
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+        function toggleTheme() { document.body.classList.toggle('dark'); }
+        function cerrarModal(id) { document.getElementById(id).classList.remove('active'); }
+        function showToast(msg) { let t=document.createElement('div'); t.className='toast'; t.innerHTML=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2500); }
+        
+        function cambiarSeccion(seccion) {
+            currentSection = seccion;
+            document.querySelectorAll('.section').forEach(s => s.style.display='none');
+            document.getElementById(`section-${seccion}`).style.display = 'block';
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            if(event?.target) event.target.classList.add('active');
+            if(seccion === 'mapa') initFullMap();
+            if(seccion === 'dashboard') initMap();
+        }
+        
+        function renderInventario() {
+            let html = '';
+            inventario.forEach((item,i) => {
+                html += `<tr><td>${item.id}</td><td>${item.nombre}</td><td>${item.cantidad}</td><td>${item.ubicacion}</td><td>${item.precio}</td>
+                <td><button class="btn-primary" style="padding:4px 8px; margin-right:4px" onclick="editarInventario(${i})"><i class="fas fa-edit"></i></button>
+                <button class="btn-primary" style="padding:4px 8px; background:#ef4444" onclick="eliminarInventario(${i})"><i class="fas fa-trash"></i></button></td></tr>`;
+            });
+            document.getElementById('inventoryBody').innerHTML = html;
+            document.getElementById('total-productos').innerHTML = inventario.length;
+            actualizarAlertas();
+        }
+        
+        function renderRutas() {
+            let html = '';
+            rutas.forEach((r,i) => {
+                html += `<div class="ruta-card"><strong>🚚 ${r.nombre}</strong><div><small>📍 ${r.origen} → ${r.destino}</small></div>
+                <div class="progress-bar"><div class="progress-fill" style="width:${r.progreso}%"></div></div>
+                <div><small>Progreso: ${r.progreso}%</small></div>
+                <div><button class="btn-primary" style="padding:4px 8px; margin-right:4px" onclick="editarRuta(${i})">Editar</button>
+                <button class="btn-primary" style="padding:4px 8px; background:#ef4444" onclick="eliminarRuta(${i})">Eliminar</button></div></div>`;
+            });
+            document.getElementById('rutasContainer').innerHTML = html;
+            document.getElementById('total-rutas').innerHTML = rutas.length;
+            let eficiencia = rutas.length ? rutas.reduce((a,b)=>a+b.progreso,0)/rutas.length : 0;
+            document.getElementById('eficiencia-global').innerHTML = Math.floor(eficiencia)+'%';
+            actualizarAlertas();
+        }
+        
+        function renderEnvios() {
+            let html = '';
+            envios.forEach((e,i) => {
+                let badgeClass = e.estado === 'Entregado' ? 'badge-entregado' : (e.estado === 'En tránsito' ? 'badge-transito' : 'badge-pendiente');
+                html += `<tr><td>${e.id}</td><td>${e.producto}</td><td>${e.cliente}</td><td>${e.destino}</td>
+                <td><span class="badge ${badgeClass}">${e.estado}</span></td>
+                <td><button class="btn-primary" style="padding:4px 8px" onclick="editarEnvio(${i})"><i class="fas fa-edit"></i></button>
+                <button class="btn-primary" style="padding:4px 8px; background:#ef4444" onclick="eliminarEnvio(${i})"><i class="fas fa-trash"></i></button></td></tr>`;
+            });
+            document.getElementById('enviosBody').innerHTML = html;
+            let entregados = envios.filter(e => e.estado === 'Entregado').length;
+            document.getElementById('total-entregas').innerHTML = entregados;
+            actualizarAlertas();
+        }
+        
+        function actualizarAlertas() {
+            let alertas = [];
+            inventario.forEach(p => { if(p.cantidad < 20) alertas.push(`⚠️ Stock bajo: ${p.nombre} (${p.cantidad} unidades) - Depósito ${p.ubicacion}`); });
+            rutas.forEach(r => { if(r.progreso > 80 && r.progreso < 100) alertas.push(`🚚 Ruta ${r.nombre} próxima a finalizar (${r.progreso}%) - Destino: ${r.destino}`); });
+            envios.forEach(e => { if(e.estado === 'Pendiente' && Math.random()>0.8) alertas.push(`📦 Envío ${e.id} pendiente - Cliente: ${e.cliente}, Destino: ${e.destino}`); });
+            let container = document.getElementById('alertasContainer');
+            if(container) container.innerHTML = alertas.length ? alertas.map(a=>`<div style="background:var(--bg-tertiary); padding:12px; border-radius:8px; margin:8px 0; border-left:3px solid var(--status-incidencia)">${a}</div>`).join('') : '<div style="color:var(--text-muted)">✅ No hay alertas activas en Caracas</div>';
+        }
+        
+        function initChart() {
+            let ctx = document.getElementById('flowChart').getContext('2d');
+            if(chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: { labels: ['Lun','Mar','Mié','Jue','Vie','Sáb'], datasets: [{ label: 'Entregas Caracas', data: [18,24,22,31,28,35], borderColor: '#3b82f6', tension: 0.4, fill: true, backgroundColor: 'rgba(59,130,246,0.1)' }] },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: getComputedStyle(document.body).getPropertyValue('--text-primary') } } } }
+            });
+        }
+        
+        function initMap() {
+            if(map) map.remove();
+            map = L.map('map').setView(CARACAS_CENTER, 12);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '© CartoDB' }).addTo(map);
+            L.marker(CARACAS_CENTER).addTo(map).bindPopup('🏭 Almacén Central<br>San José, Caracas').openPopup();
+            L.marker([10.4961, -66.8488]).addTo(map).bindPopup('🚚 Vehículo en tránsito<br>Rumbo a Chacao');
+            L.marker([10.5140, -66.9498]).addTo(map).bindPopup('🚚 Vehículo en tránsito<br>Rumbo a Catia');
+        }
+        
+        function initFullMap() {
+            if(map) map.remove();
+            map = L.map('fullMap').setView(CARACAS_CENTER, 11);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(map);
+            L.marker(CARACAS_CENTER).addTo(map).bindPopup('🏭 Almacén Central');
+            rutas.forEach(r => {
+                let zona = ZONAS_CARACAS[r.destino] || [10.49 + Math.random()*0.1, -66.9 + Math.random()*0.1];
+                L.marker(zona).addTo(map).bindPopup(`${r.nombre}<br>Destino: ${r.destino}<br>Progreso: ${r.progreso}%`).openPopup();
+            });
+        }
+        
+        // CRUD Inventario
+        function abrirModalInventario(idx=null) { editIndex=idx; let m=document.getElementById('modalInventario'); if(idx!==null){ let p=inventario[idx]; document.getElementById('invId').value=p.id; document.getElementById('invNombre').value=p.nombre; document.getElementById('invCantidad').value=p.cantidad; document.getElementById('invUbicacion').value=p.ubicacion; document.getElementById('invPrecio').value=p.precio; } else { document.getElementById('invId').value=`P${String(inventario.length+1).padStart(3,'0')}`; ['invNombre','invCantidad','invUbicacion','invPrecio'].forEach(id=>document.getElementById(id).value=''); } m.classList.add('active'); }
+        function guardarInventario() { let prod={ id:document.getElementById('invId').value, nombre:document.getElementById('invNombre').value, cantidad:parseInt(document.getElementById('invCantidad').value)||0, ubicacion:document.getElementById('invUbicacion').value, precio:document.getElementById('invPrecio').value }; if(!prod.nombre){showToast('❌ Complete nombre');return;} if(editIndex!==null) inventario[editIndex]=prod; else inventario.push(prod); saveAll(); renderInventario(); cerrarModal('modalInventario'); editIndex=null; showToast('✅ Producto guardado'); }
+        function editarInventario(i){abrirModalInventario(i);}
+        function eliminarInventario(i){if(confirm('¿Eliminar producto?')){inventario.splice(i,1);saveAll();renderInventario();showToast('🗑️ Producto eliminado');}}
+        
+        // CRUD Rutas
+        function abrirModalRuta(idx=null){editIndex=idx;let m=document.getElementById('modalRuta'); if(idx!==null){let r=rutas[idx]; document.getElementById('rutaId').value=r.id; document.getElementById('rutaNombre').value=r.nombre; document.getElementById('rutaOrigen').value=r.origen; document.getElementById('rutaDestino').value=r.destino; document.getElementById('rutaProgreso').value=r.progreso; } else { document.getElementById('rutaId').value=`R${String(rutas.length+1).padStart(3,'0')}`; ['rutaNombre','rutaOrigen','rutaDestino','rutaProgreso'].forEach(id=>document.getElementById(id).value=''); } m.classList.add('active'); }
+        function guardarRuta(){ let r={ id:document.getElementById('rutaId').value, nombre:document.getElementById('rutaNombre').value, origen:document.getElementById('rutaOrigen').value, destino:document.getElementById('rutaDestino').value, progreso:parseInt(document.getElementById('rutaProgreso').value)||0 }; if(!r.nombre){showToast('❌ Complete nombre');return;} if(editIndex!==null) rutas[editIndex]=r; else rutas.push(r); saveAll(); renderRutas(); cerrarModal('modalRuta'); editIndex=null; showToast('✅ Ruta guardada'); }
+        function editarRuta(i){abrirModalRuta(i);}
+        function eliminarRuta(i){if(confirm('¿Eliminar ruta?')){rutas.splice(i,1);saveAll();renderRutas();showToast('🗑️ Ruta eliminada');}}
+        
+        // CRUD Envíos
+        function actualizarSelectProductos(){ let sel=document.getElementById('envioProducto'); sel.innerHTML='<option value="">Seleccionar producto</option>'; inventario.forEach(p=>sel.innerHTML+=`<option value="${p.nombre}">${p.nombre}</option>`); }
+        function abrirModalEnvio(idx=null){editIndex=idx;actualizarSelectProductos();let m=document.getElementById('modalEnvio'); if(idx!==null){let e=envios[idx]; document.getElementById('envioId').value=e.id; document.getElementById('envioProducto').value=e.producto; document.getElementById('envioCliente').value=e.cliente; document.getElementById('envioDestino').value=e.destino; document.getElementById('envioEstado').value=e.estado; } else { document.getElementById('envioId').value=`ENV${String(envios.length+1).padStart(3,'0')}`; ['envioProducto','envioCliente','envioDestino'].forEach(id=>document.getElementById(id).value=''); document.getElementById('envioEstado').value='Pendiente'; } m.classList.add('active'); }
+        function guardarEnvio(){ let e={ id:document.getElementById('envioId').value, producto:document.getElementById('envioProducto').value, cliente:document.getElementById('envioCliente').value, destino:document.getElementById('envioDestino').value, estado:document.getElementById('envioEstado').value }; if(!e.producto||!e.cliente){showToast('❌ Complete campos');return;} if(editIndex!==null) envios[editIndex]=e; else envios.push(e); saveAll(); renderEnvios(); cerrarModal('modalEnvio'); editIndex=null; showToast('✅ Envío registrado'); }
+        function editarEnvio(i){abrirModalEnvio(i);}
+        function eliminarEnvio(i){if(confirm('¿Eliminar envío?')){envios.splice(i,1);saveAll();renderEnvios();showToast('🗑️ Envío eliminado');}}
+        
+        // Búsqueda Global
+        function setupSearch() {
+            let input = document.getElementById('globalSearch');
+            input.addEventListener('input', (e) => {
+                let term = e.target.value.toLowerCase();
+                if(currentSection === 'inventario') {
+                    let filtered = inventario.filter(i => i.nombre.toLowerCase().includes(term) || i.id.toLowerCase().includes(term) || i.ubicacion.toLowerCase().includes(term));
+                    let html = ''; filtered.forEach((item,i)=>{ html+=`<tr><td>${item.id}</td><td>${item.nombre}</td><td>${item.cantidad}</td><td>${item.ubicacion}</td><td>${item.precio}</td><td>...</td></tr>`; });
+                    document.getElementById('inventoryBody').innerHTML = html;
+                } else if(currentSection === 'envios') {
+                    let filtered = envios.filter(e => e.cliente.toLowerCase().includes(term) || e.id.toLowerCase().includes(term) || e.producto.toLowerCase().includes(term) || e.destino.toLowerCase().includes(term));
+                    let html = ''; filtered.forEach((e,i)=>{ html+=`<tr><td>${e.id}</td><td>${e.producto}</td><td>${e.cliente}</td><td>${e.destino}</td><td>${e.estado}</td><td>...</td></tr>`; });
+                    document.getElementById('enviosBody').innerHTML = html;
+                } else { renderInventario(); renderEnvios(); }
+            });
+        }
+        
+        // Simulación de eventos en Caracas
+        function simulateEvents() {
+            setInterval(() => {
+                rutas.forEach(r => { if(r.progreso < 100) r.progreso = Math.min(100, r.progreso + (Math.random() * 1.5)); });
+                if(Math.random() > 0.7 && envios.some(e => e.estado !== 'Entregado')) {
+                    let pendiente = envios.find(e => e.estado !== 'Entregado');
+                    if(pendiente) { pendiente.estado = 'Entregado'; showToast(`📦 ¡Envío ${pendiente.id} entregado en ${pendiente.destino}, Caracas!`); }
+                    saveAll(); renderEnvios(); renderRutas(); actualizarAlertas();
+                }
+                if(chart) { let newData = chart.data.datasets[0].data.map(d => d + (Math.random() > 0.7 ? 1 : 0)); chart.data.datasets[0].data = newData; chart.update(); }
+            }, 5000);
+        }
+        
+        function init() {
+            renderInventario(); renderRutas(); renderEnvios(); initChart(); initMap(); setupSearch(); simulateEvents();
+            document.querySelectorAll('.nav-item').forEach(item => { item.addEventListener('click', (e) => { cambiarSeccion(item.dataset.section); }); });
+        }
+        init();
+    </script>
+</body>
+</html>
